@@ -1,0 +1,27 @@
+# Notas internas de desarrollo (no publicar)
+claude.md
+
+# Debug logs
+imgsearch_debug.log
+
+# Downloaded images output folders
+transcripcion_*/
+timeline_*/
+
+# OS files
+Thumbs.db
+.DS_Store
+Desktop.ini
+
+# Editor configs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Temporary download files
+_tmp_*
+
+# claude
+claude.md

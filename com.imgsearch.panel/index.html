@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>imgSearch</title>
+    <style>
+        body {
+            font-family: "Segoe UI", Tahoma, sans-serif;
+            background-color: #2b2b2b; color: #e0e0e0;
+            margin: 0; padding: 14px; font-size: 13px;
+        }
+        h1 { font-size: 16px; margin: 0 0 12px 0; color: #fff; }
+        .campo { margin-bottom: 12px; }
+        label { display: block; margin-bottom: 4px; color: #b0b0b0; }
+        input[type="number"] {
+            width: 60px; background: #1e1e1e; color: #e0e0e0;
+            border: 1px solid #444; border-radius: 4px; padding: 4px 6px;
+        }
+        select {
+            background: #1e1e1e; color: #e0e0e0;
+            border: 1px solid #444; border-radius: 4px; padding: 4px 6px;
+        }
+        button {
+            background-color: #4a90d9; color: #fff; border: none;
+            border-radius: 4px; padding: 8px 14px; font-size: 13px; cursor: pointer;
+        }
+        button:hover { background-color: #5a9fe0; }
+        button:disabled { background-color: #555; cursor: default; }
+        button.sec { background-color: #555; }
+        button.sec:hover { background-color: #666; }
+        #archivo { margin-left: 8px; color: #9ad; word-break: break-all; font-size: 12px; }
+        .row { display: flex; align-items: center; gap: 8px; }
+        .chk { display: flex; align-items: center; gap: 6px; }
+
+        /* Pestañas */
+        .tabs { display: flex; gap: 4px; margin-bottom: 14px; border-bottom: 1px solid #444; }
+        .tabBtn {
+            background: #3a3a3a; color: #bbb; border: none;
+            border-radius: 4px 4px 0 0; padding: 7px 14px; cursor: pointer; font-size: 13px;
+        }
+        .tabBtn:hover { background: #484848; }
+        .tabBtn.activa { background: #4a90d9; color: #fff; }
+        .tab { display: none; }
+        .tab.activa { display: block; }
+        .fxGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin-top: 4px; }
+
+        /* Barra de progreso */
+        #progWrap { margin-top: 12px; display: none; }
+        #progBar {
+            width: 100%; height: 14px; background: #1e1e1e;
+            border-radius: 7px; overflow: hidden; border: 1px solid #444;
+        }
+        #progFill {
+            height: 100%; width: 0%; background: #4a90d9;
+            transition: width 0.2s ease;
+        }
+        #progText { margin-top: 4px; font-size: 12px; color: #9ad; }
+
+        #log {
+            margin-top: 12px; padding: 10px; background-color: #1e1e1e;
+            border-radius: 4px; height: 180px; overflow-y: auto;
+            white-space: pre-wrap; word-break: break-word;
+            font-family: Consolas, monospace; font-size: 12px; line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+    <h1>imgSearch</h1>
+
+    <div class="tabs">
+        <button class="tabBtn activa" id="tabBtnGenerar">Generar</button>
+        <button class="tabBtn" id="tabBtnEfectos">Efectos</button>
+    </div>
+
+    <div id="tabGenerar" class="tab activa">
+
+    <div class="campo">
+        <div class="row">
+            <button id="btnArchivo" class="sec">Elegir .txt…</button>
+            <span id="archivo">ningún archivo</span>
+        </div>
+    </div>
+
+    <div class="campo">
+        <label for="perWord">Imágenes por palabra</label>
+        <input type="number" id="perWord" value="1" min="1" max="10">
+    </div>
+
+    <div class="campo">
+        <label for="engine">Buscador</label>
+        <select id="engine">
+            <option value="bing">Bing (recomendado)</option>
+            <option value="duckduckgo">DuckDuckGo</option>
+        </select>
+    </div>
+
+    <div class="campo">
+        <label for="extraQuery">Palabra extra en cada búsqueda (ej: meme, dibujo, foto)</label>
+        <input type="text" id="extraQuery" placeholder="(opcional)"
+               style="width: 100%; background:#1e1e1e; color:#e0e0e0; border:1px solid #444; border-radius:4px; padding:5px 6px; box-sizing:border-box;">
+    </div>
+
+    <div class="campo">
+        <label for="mode">Modo (.srt) — cómo repartir las imágenes</label>
+        <select id="mode">
+            <option value="word">1 por palabra (más dinámico)</option>
+            <option value="phrase">1 por frase (más tranquilo)</option>
+        </select>
+    </div>
+
+    <div class="campo chk">
+        <input type="checkbox" id="filterSmall" checked>
+        <label for="filterSmall" style="margin:0;">Filtrar imágenes chicas / iconos</label>
+    </div>
+
+    <div class="campo chk">
+        <input type="checkbox" id="coverAll" checked>
+        <label for="coverAll" style="margin:0;">Cubrir todas las palabras (no descartar por duración)</label>
+    </div>
+
+    <div class="campo chk">
+        <input type="checkbox" id="skipStop" checked>
+        <label for="skipStop" style="margin:0;">Omitir palabras comunes (artículos, preposiciones…)</label>
+    </div>
+
+    <div class="campo">
+        <label for="minDur">Duración mínima por imagen (s)</label>
+        <input type="number" id="minDur" value="0.6" min="0.1" max="10" step="0.1">
+    </div>
+
+    <div class="campo">
+        <label for="pista">Pista de video (solo modo .srt) — 0 = la primera (V1)</label>
+        <input type="number" id="pista" value="0" min="0" max="20">
+    </div>
+
+    <div class="campo chk">
+        <input type="checkbox" id="noPisar" checked>
+        <label for="noPisar" style="margin:0;">No pisar clips existentes (usar pista vacía)</label>
+    </div>
+
+    <button id="btnGenerar" disabled>Generar</button>
+
+    </div><!-- /tabGenerar -->
+
+    <div id="tabEfectos" class="tab">
+        <div class="campo chk">
+            <input type="checkbox" id="fxOn" checked>
+            <label for="fxOn" style="margin:0;">Aplicar efectos de movimiento a las imágenes</label>
+        </div>
+
+        <div class="campo chk">
+            <input type="checkbox" id="fxScaleFrame" checked>
+            <label for="fxScaleFrame" style="margin:0;">Escalar cada imagen al tamaño del cuadro</label>
+        </div>
+
+        <div class="campo">
+            <label>Stack de efectos (se van alternando entre imágenes)</label>
+            <div class="fxGrid">
+                <span class="chk"><input type="checkbox" id="fxZoomIn" checked><label for="fxZoomIn" style="margin:0;">Zoom in</label></span>
+                <span class="chk"><input type="checkbox" id="fxZoomOut" checked><label for="fxZoomOut" style="margin:0;">Zoom out</label></span>
+                <span class="chk"><input type="checkbox" id="fxPanLeft" checked><label for="fxPanLeft" style="margin:0;">Paneo ←</label></span>
+                <span class="chk"><input type="checkbox" id="fxPanRight" checked><label for="fxPanRight" style="margin:0;">Paneo →</label></span>
+                <span class="chk"><input type="checkbox" id="fxPanUp"><label for="fxPanUp" style="margin:0;">Paneo ↑</label></span>
+                <span class="chk"><input type="checkbox" id="fxPanDown"><label for="fxPanDown" style="margin:0;">Paneo ↓</label></span>
+            </div>
+        </div>
+
+        <div class="campo">
+            <label for="fxIntensidad">Intensidad (%) — cuánto zoom / movimiento</label>
+            <input type="number" id="fxIntensidad" value="20" min="5" max="50" step="5">
+        </div>
+
+        <div class="campo">
+            <label for="fxOrden">Orden del stack</label>
+            <select id="fxOrden">
+                <option value="ciclo">En ciclo (1, 2, 3, 1, 2, 3…)</option>
+                <option value="aleatorio">Aleatorio (sin repetir seguido)</option>
+            </select>
+        </div>
+
+        <p style="color:#888; font-size:12px; margin-top:4px;">
+            Los efectos se aplican al colocar las imágenes en la timeline (modo .srt),
+            con keyframes en Movimiento → Escala/Posición de cada clip.
+        </p>
+    </div><!-- /tabEfectos -->
+
+    <div id="progWrap">
+        <div id="progBar"><div id="progFill"></div></div>
+        <div id="progText"></div>
+    </div>
+
+    <div id="log"></div>
+
+    <script>
+        // Captura CUALQUIER error no manejado y lo muestra en el log.
+        var logEl = document.getElementById("log");
+        function log(m) {
+            logEl.textContent += m + "\n";
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+        window.onerror = function (msg, src, line, col, err) {
+            log("✖ JS error: " + msg + " (linea " + line + ")");
+            return false;
+        };
+    </script>
+
+    <script src="js/CSInterface.js"></script>
+    <script src="js/main.js"></script>
+
+    <script>
+        var txtPath = null;
+        var csInterface = new CSInterface();
+        var btnGenerar = document.getElementById("btnGenerar");
+        var btnArchivo = document.getElementById("btnArchivo");
+        var archivoEl = document.getElementById("archivo");
+        var progWrap = document.getElementById("progWrap");
+        var progFill = document.getElementById("progFill");
+        var progText = document.getElementById("progText");
+
+        // Cambio de pestañas
+        function mostrarTab(cual) {
+            document.getElementById("tabGenerar").className = "tab" + (cual === "g" ? " activa" : "");
+            document.getElementById("tabEfectos").className = "tab" + (cual === "e" ? " activa" : "");
+            document.getElementById("tabBtnGenerar").className = "tabBtn" + (cual === "g" ? " activa" : "");
+            document.getElementById("tabBtnEfectos").className = "tabBtn" + (cual === "e" ? " activa" : "");
+        }
+        document.getElementById("tabBtnGenerar").addEventListener("click", function () { mostrarTab("g"); });
+        document.getElementById("tabBtnEfectos").addEventListener("click", function () { mostrarTab("e"); });
+
+        // Lee la config de la pestaña Efectos.
+        function configEfectos() {
+            var lista = [];
+            if (document.getElementById("fxZoomIn").checked) lista.push("zoom_in");
+            if (document.getElementById("fxZoomOut").checked) lista.push("zoom_out");
+            if (document.getElementById("fxPanLeft").checked) lista.push("pan_left");
+            if (document.getElementById("fxPanRight").checked) lista.push("pan_right");
+            if (document.getElementById("fxPanUp").checked) lista.push("pan_up");
+            if (document.getElementById("fxPanDown").checked) lista.push("pan_down");
+            return {
+                csv: document.getElementById("fxOn").checked ? lista.join(",") : "",
+                intensidad: document.getElementById("fxIntensidad").value || "20",
+                orden: document.getElementById("fxOrden").value,
+                escalar: document.getElementById("fxScaleFrame").checked ? "1" : "0"
+            };
+        }
+
+        // Chequeo de arranque: main.js cargo bien?
+        if (typeof window.ImgSearch === "undefined") {
+            log("✖ ERROR: main.js NO cargó. La logica no esta disponible.");
+        } else {
+            log("Panel listo. Elegí un .txt y dale Generar.");
+        }
+        // Confirmar que Node esta vivo.
+        try {
+            require("os");
+        } catch (e) {
+            log("✖ Node.js no disponible: " + e.message);
+        }
+
+        btnArchivo.addEventListener("click", function () {
+            try {
+                var result = window.cep.fs.showOpenDialog(
+                    false, false, "Elegí la transcripción (.srt o .txt)", "", ["srt", "txt"]
+                );
+                if (result && result.data && result.data.length > 0) {
+                    txtPath = result.data[0];
+                    archivoEl.textContent = txtPath;
+                    btnGenerar.disabled = false;
+                    log("Archivo: " + txtPath);
+                }
+            } catch (e) {
+                log("✖ Error al elegir archivo: " + e.message);
+            }
+        });
+
+        function setProgress(cur, total) {
+            progWrap.style.display = "block";
+            var pct = total > 0 ? Math.round((cur / total) * 100) : 0;
+            progFill.style.width = pct + "%";
+            progText.textContent = cur + " / " + total + " palabras (" + pct + "%)";
+        }
+
+        // Fase 3: importa las rutas al bin (sin tiempos, flujo .txt).
+        function importarAlProyecto(res) {
+            var pathMod = require("path");
+            if (!res.items || res.items.length === 0) {
+                log("No hay imágenes para importar.");
+                return;
+            }
+            var rutasStr = res.items.map(function (it) { return it.ruta; }).join("\n");
+            var binName = pathMod.basename(res.outDir);
+            var script = "importarImagenes(" +
+                JSON.stringify(rutasStr) + ", " + JSON.stringify(binName) + ")";
+            log("Importando a Premiere…");
+            csInterface.evalScript(script, function (result) {
+                log("Premiere: " + result);
+            });
+        }
+
+        // Fase 4: coloca las imágenes en la timeline sincronizadas (flujo .srt).
+        function colocarEnTimeline(res) {
+            var pathMod = require("path");
+            if (!res.items || res.items.length === 0) {
+                log("No hay imágenes para colocar.");
+                return;
+            }
+            // Cada linea: ruta \t inicio \t fin (segundos).
+            var datosStr = res.items.map(function (it) {
+                return it.ruta + "\t" + it.start + "\t" + it.end;
+            }).join("\n");
+            var binName = pathMod.basename(res.outDir);
+            var pista = document.getElementById("pista").value;
+            var noPisar = document.getElementById("noPisar").checked ? "1" : "0";
+            var fx = configEfectos();
+            var script = "colocarEnTimeline(" +
+                JSON.stringify(datosStr) + ", " +
+                JSON.stringify(binName) + ", " +
+                JSON.stringify(pista) + ", " +
+                JSON.stringify(noPisar) + ", " +
+                JSON.stringify(fx.csv) + ", " +
+                JSON.stringify(fx.intensidad) + ", " +
+                JSON.stringify(fx.orden) + ", " +
+                JSON.stringify(fx.escalar) + ")";
+            log("Colocando en la timeline…");
+            csInterface.evalScript(script, function (result) {
+                log("Premiere: " + result);
+            });
+        }
+
+        btnGenerar.addEventListener("click", function () {
+            if (!txtPath) { log("Elegí un .txt primero."); return; }
+            if (typeof window.ImgSearch === "undefined") {
+                log("✖ No puedo generar: main.js no cargó.");
+                return;
+            }
+
+            var path = require("path");
+            var esSrt = /\.srt$/i.test(txtPath);
+            var opts = {
+                txtPath: txtPath,
+                perWord: parseInt(document.getElementById("perWord").value, 10) || 1,
+                engine: document.getElementById("engine").value,
+                extraQuery: document.getElementById("extraQuery").value.trim(),
+                skipStopwords: document.getElementById("skipStop").checked,
+                mode: document.getElementById("mode").value,
+                minDur: parseFloat(document.getElementById("minDur").value) || 0.6,
+                filterSmall: document.getElementById("filterSmall").checked,
+                coverAll: document.getElementById("coverAll").checked,
+                outputDir: path.dirname(txtPath)
+            };
+
+            btnGenerar.disabled = true;
+            btnArchivo.disabled = true;
+            logEl.textContent = "";
+            setProgress(0, 1);
+            log("▶ Iniciando… (" + (esSrt ? "modo timeline .srt" : "modo descarga .txt") + ")");
+
+            // .srt -> descarga con tiempos y coloca en timeline.
+            // .txt -> descarga e importa al bin (sin tiempos).
+            var runner = esSrt ? window.ImgSearch.runTimeline : window.ImgSearch.run;
+
+            runner(opts, {
+                log: log,
+                progress: setProgress
+            })
+            .then(function (res) {
+                log("");
+                log("✔ Descarga lista: " + res.total + " imágenes");
+                log(res.outDir);
+                if (esSrt) {
+                    colocarEnTimeline(res);   // Fase 4
+                } else {
+                    importarAlProyecto(res);  // Fase 3
+                }
+            })
+            .catch(function (err) {
+                log("✖ Error: " + (err && err.message ? err.message : err));
+            })
+            .then(function () {
+                btnGenerar.disabled = false;
+                btnArchivo.disabled = false;
+            });
+        });
+    </script>
+</body>
+</html>
